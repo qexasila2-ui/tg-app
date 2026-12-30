@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Telegram Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f4f4f5;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2481cc;
+      --bubble-in: #eef2f6;
+      --bubble-out: #2481cc;
+      --border: #e2e8f0;
+    }
+    body.dark {
+      --bg: #0e1621;
+      --surface: #17212b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3898ec;
+      --bubble-in: #182533;
+      --bubble-out: #2b5278;
+      --border: #23303d;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { margin: 0; font-size: 16px; }
+    button.icon-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .list { flex: 1; overflow-y: auto; padding: 8px 12px; }
+    .chat-item {
+      padding: 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      background: var(--surface);
+    }
+    .chat-item small { color: var(--muted); display: block; margin-top: 2px; }
+    .chat-view { display: none; flex: 1; flex-direction: column; }
+    .chat-view.active { display: flex; }
+    .messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .msg {
+      max-width: 78%;
+      padding: 10px 12px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .msg.in { background: var(--bubble-in); align-self: flex-start; }
+    .msg.out { background: var(--bubble-out); color: #fff; align-self: flex-end; }
+    .composer {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+    .composer input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+    }
+    .composer button {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button class="icon-btn hidden" id="backBtn">←</button>
+      <h1 id="title">Chatlar</h1>
+    </div>
+    <button class="icon-btn" id="themeBtn">Tema</button>
+  </header>
+
+  <div class="list" id="chatList"></div>
+
+  <div class="chat-view" id="chatView">
+    <div class="messages" id="messages"></div>
+    <form class="composer" id="form">
+      <input id="input" placeholder="Xabar yozing..." autocomplete="off" />
+      <button type="submit">Yuborish</button>
+    </form>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const chats = [
+      { id: 1, name: "Roker Bot", last: "Mini App ulandi", msgs: [
+        { dir: "in", text: "Salom! Bu Telegram Mini App prototipi." },
+        { dir: "out", text: "Zo‘r, ishlayapti!" }
+      ]},
+      { id: 2, name: "Yordamchi", last: "Savolingiz bormi?", msgs: [
+        { dir: "in", text: "Keyingi bosqichda botga ulaymiz." }
+      ]}
+    ];
+
+    let activeChat = null;
+    const chatListEl = document.getElementById("chatList");
+    const chatViewEl = document.getElementById("chatView");
+    const messagesEl = document.getElementById("messages");
+    const backBtn = document.getElementById("backBtn");
+    const titleEl = document.getElementById("title");
+
+    function renderList() {
+      chatListEl.innerHTML = "";
+      chats.forEach(c => {
+        const div = document.createElement("div");
+        div.className = "chat-item";
+        div.innerHTML = `<div><strong>${c.name}</strong><small>${c.last}</small></div><span>›</span>`;
+        div.onclick = () => openChat(c.id);
+        chatListEl.appendChild(div);
+      });
+    }
+
+    function openChat(id) {
+      activeChat = chats.find(c => c.id === id);
+      titleEl.textContent = activeChat.name;
+      chatListEl.classList.add("hidden");
+      chatViewEl.classList.add("active");
+      backBtn.classList.remove("hidden");
+      renderMessages();
+    }
+
+    function renderMessages() {
+      messagesEl.innerHTML = "";
+      activeChat.msgs.forEach(m => {
+        const div = document.createElement("div");
+        div.className = `msg ${m.dir}`;
+        div.textContent = m.text;
+        messagesEl.appendChild(div);
+      });
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    backBtn.onclick = () => {
+      activeChat = null;
+      titleEl.textContent = "Chatlar";
+      chatViewEl.classList.remove("active");
+      chatListEl.classList.remove("hidden");
+      backBtn.classList.add("hidden");
+    };
+
+    document.getElementById("form").onsubmit = (e) => {
+      e.preventDefault();
+      const input = document.getElementById("input");
+      const val = input.value.trim();
+      if (!val || !activeChat) return;
+      activeChat.msgs.push({ dir: "out", text: val });
+      activeChat.last = val;
+      input.value = "";
+      renderMessages();
+      renderList();
+    };
+
+    document.getElementById("themeBtn").onclick = () => {
+      document.body.classList.toggle("dark");
+    };
+
+    renderList();
+  </script>
+</body>
+</html>
